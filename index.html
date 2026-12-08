@@ -246,7 +246,7 @@
       white-space: nowrap;
       border-right: 2px solid var(--amber);
       animation:
-        typing 2s steps(12, end) 0.6s forwards,
+        typing 2s steps(11, end) 0.6s forwards,
         blink 0.8s step-end 2.6s 3,
         removeCursor 0.1s ease 5s forwards;
       max-width: 0;
@@ -254,7 +254,8 @@
 
     @keyframes typing {
       from { max-width: 0; }
-      to   { max-width: 14ch; }
+      /* 11 letters, each with 0.35em tracking, plus the 2px cursor */
+      to   { max-width: calc(11ch + 3.85em + 2px); }
     }
 
     @keyframes blink {
@@ -940,8 +941,8 @@
 
     .reveal {
       opacity: 0;
-      transform: translateY(22px);
-      transition: opacity 0.9s ease, transform 0.9s ease;
+      transform: translateY(12px);
+      transition: opacity 0.5s cubic-bezier(0.23, 1, 0.32, 1), transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     .reveal.visible {
@@ -949,9 +950,9 @@
       transform: none;
     }
 
-    .reveal-delay-1 { transition-delay: 0.1s; }
-    .reveal-delay-2 { transition-delay: 0.2s; }
-    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-1 { transition-delay: 0.05s; }
+    .reveal-delay-2 { transition-delay: 0.1s; }
+    .reveal-delay-3 { transition-delay: 0.15s; }
 
     /* RESPONSIVE */
     @media (max-width: 960px) {
@@ -1178,6 +1179,9 @@
       transition: background 0.2s, color 0.2s;
     }
     .modal-product-btn:hover { background: var(--amber); color: white; }
+
+    .modal-bag { margin-top: 1.5rem; text-align: right; font-size: 0.85rem; }
+    .modal-bag:empty { display: none; }
   </style>
 </head>
 <body>
@@ -1657,6 +1661,7 @@
         <button class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
       </div>
       <div class="modal-grid" id="modalGrid"></div>
+      <p class="modal-bag" id="modalBag" aria-live="polite"></p>
     </div>
   </div>
 
@@ -1696,13 +1701,33 @@
         title: 'Botanical Teas',
         desc: 'Loose-leaf blends built for intention, not convenience. Each blend is formulated around a specific outcome: sleep, clarity, digestion, or immunity.',
         products: [
-          { name: 'Night Bloom', note: 'Chamomile & Valerian — Sleep blend', price: '$22', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784045866/nia-ramirez-C1dunESLYBQ-unsplash_wagddz.jpg' },
-          { name: 'Clarity Steep', note: 'Tulsi & Ginkgo — Focus blend', price: '$24', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046502/tulsi_ovfb0r.webp' },
-          { name: 'Inner Fire', note: 'Rooibos & Ginger — Energy blend', price: '$20', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046615/ginger_inq4jt.webp' },
-          { name: 'Still Water', note: 'Lemon Balm & Oat Straw — Calm blend', price: '$22', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046834/Lemon-Balm-Oat-Straw-Tea_tffgon.jpg' },
+          { name: 'Night Bloom', note: 'Chamomile & Valerian: Sleep blend', price: '$22', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784045866/nia-ramirez-C1dunESLYBQ-unsplash_wagddz.jpg' },
+          { name: 'Clarity Steep', note: 'Tulsi & Ginkgo: Focus blend', price: '$24', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046502/tulsi_ovfb0r.webp' },
+          { name: 'Inner Fire', note: 'Rooibos & Ginger: Energy blend', price: '$20', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046615/ginger_inq4jt.webp' },
+          { name: 'Still Water', note: 'Lemon Balm & Oat Straw: Calm blend', price: '$22', img: 'https://res.cloudinary.com/dxpixllzg/image/upload/v1784046834/Lemon-Balm-Oat-Straw-Tea_tffgon.jpg' },
         ]
       }
     };
+
+    // Concept bag: remembers picks for this visit only. There is no checkout.
+    const bag = new Map();
+
+    function renderBag() {
+      const total = [...bag.values()].reduce((sum, price) => sum + price, 0);
+      document.getElementById('modalBag').textContent = bag.size
+        ? `Your bag: ${bag.size} ${bag.size === 1 ? 'item' : 'items'}, $${total}`
+        : '';
+    }
+
+    document.getElementById('modalGrid').addEventListener('click', function(e) {
+      const btn = e.target.closest('.modal-product-btn');
+      if (!btn) return;
+      const { name, price } = btn.dataset;
+      if (bag.has(name)) bag.delete(name);
+      else bag.set(name, Number(price));
+      btn.textContent = bag.has(name) ? 'Added' : 'Add to bag';
+      renderBag();
+    });
 
     function openModal(key) {
       const data = MODAL_DATA[key];
@@ -1717,11 +1742,12 @@
             <div class="modal-product-note">${p.note}</div>
             <div class="modal-product-footer">
               <span class="modal-product-price">${p.price}</span>
-              <button class="modal-product-btn">Add to bag</button>
+              <button type="button" class="modal-product-btn" data-name="${p.name}" data-price="${p.price.slice(1)}">${bag.has(p.name) ? 'Added' : 'Add to bag'}</button>
             </div>
           </div>
         </div>
       `).join('');
+      renderBag();
       const overlay = document.getElementById('productModal');
       overlay.classList.add('open');
       document.body.style.overflow = 'hidden';
