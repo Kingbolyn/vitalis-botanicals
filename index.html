@@ -504,8 +504,9 @@
 
     .ingredient-img {
       display: block;
-      width: calc(100% + 4rem);
-      margin: -2rem -2rem 1.2rem;
+      width: calc(100% + 2 * var(--pad-x));
+      max-width: none;
+      margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 1.2rem;
       height: 110px;
       object-fit: cover;
     }
@@ -624,7 +625,9 @@
 
     .ingredient-card {
       background: var(--linen);
-      padding: clamp(2rem, 3vw, 3.5rem) clamp(1rem, 2vw, 2rem);
+      --pad-x: clamp(1rem, 2vw, 2rem);
+      --pad-y: clamp(2rem, 3vw, 3.5rem);
+      padding: var(--pad-y) var(--pad-x);
       text-align: center;
       transition: background 0.3s;
       overflow: hidden;
